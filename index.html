@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Island Money</title>
+<meta name="description" content="Convert Curaçao (XCG) and Aruba (AWG) guilders/florins to US and Canadian dollars. Works offline; rates refresh on Wi‑Fi.">
+<meta name="theme-color" content="#0a3d62">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--sea:#0a3d62;--sea2:#0e5a8a;--sun:#ffc72c;--sand:#fff8e7;--ink:#10202e;--muted:#5b6b78;--card:#fff;--red:#e4002b;color-scheme:light}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--sand);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh}
+header{background:linear-gradient(180deg,var(--sea),var(--sea2));color:#fff;padding:calc(env(safe-area-inset-top) + 14px) 18px 22px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+h1{font-size:20px;margin:0;font-weight:800;letter-spacing:.2px}
+#status{font-size:13px;opacity:.9;margin-top:4px}
+#status b{color:var(--sun);font-weight:600}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;min-height:44px}
+button:focus-visible,input:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+#upd{background:rgba(255,255,255,.15);color:#fff;padding:0 14px;font-size:14px;font-weight:600;white-space:nowrap}
+#upd:disabled{opacity:.6}
+.amount{margin-top:16px;display:flex;align-items:center;background:#fff;border-radius:16px;padding:6px 6px 6px 16px;color:var(--ink)}
+#amt{flex:1;border:0;font-size:38px;font-weight:800;background:transparent;color:var(--ink);padding:6px 0;width:100%;font-variant-numeric:tabular-nums}
+#amt:focus{outline:none}
+#clr{background:#eef3f7;color:var(--muted);width:44px;font-size:20px}
+.from{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:12px}
+.from button{background:rgba(255,255,255,.12);color:#fff;font-weight:700;font-size:15px;padding:6px 4px;line-height:1.15}
+.from button small{display:block;font-weight:500;font-size:12px;opacity:.85}
+.from button[aria-pressed=true]{background:var(--sun);color:var(--sea)}
+main{padding:16px 16px calc(env(safe-area-inset-bottom) + 24px);max-width:640px;margin:0 auto}
+.res{display:grid;gap:10px}
+.row{background:var(--card);border-radius:16px;padding:14px 16px;display:flex;align-items:center;gap:12px;box-shadow:0 1px 3px rgba(10,61,98,.08);width:100%;text-align:left;color:inherit}
+.flag{width:40px;height:28px;border-radius:5px;flex:none;overflow:hidden;box-shadow:0 0 0 1px rgba(0,0,0,.08)}
+.flag svg{display:block;width:100%;height:100%}
+.who{flex:1}
+.who b{display:block;font-size:15px}
+.who span{font-size:12.5px;color:var(--muted)}
+.val{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.val small{font-size:14px;font-weight:600;color:var(--muted);margin-left:4px}
+h2{font-size:14px;color:var(--muted);font-weight:600;margin:22px 0 8px}
+.quick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.quick button{background:#fff;color:var(--sea);font-weight:700;box-shadow:0 1px 3px rgba(10,61,98,.08)}
+table{width:100%;border-collapse:collapse;background:#fff;border-radius:16px;overflow:hidden;font-variant-numeric:tabular-nums;box-shadow:0 1px 3px rgba(10,61,98,.08)}
+th,td{padding:9px 12px;text-align:right;font-size:15px}
+th{font-size:12.5px;color:var(--muted);font-weight:600;background:#f4f8fb}
+th:first-child,td:first-child{text-align:left;font-weight:700}
+tr+tr td{border-top:1px solid #eef3f7}
+.note{font-size:13px;color:var(--muted);margin-top:18px}
+.note p{margin:6px 0}
+#msg{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 18px);transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center}
+#msg.on{opacity:1}
+dialog{border:0;border-radius:18px;padding:20px;max-width:340px}
+dialog::backdrop{background:rgba(0,0,0,.4)}
+dialog p{margin:0 0 16px}
+dialog .btns{display:flex;gap:8px;justify-content:flex-end}
+dialog button{padding:0 16px;background:#eef3f7;color:var(--ink);font-weight:600}
+dialog button.go{background:var(--sea);color:#fff}
+@media(prefers-reduced-motion:reduce){#msg{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div>
+      <h1>Island Money</h1>
+      <div id="status">Loading rates…</div>
+    </div>
+    <button id="upd" type="button">Update</button>
+  </div>
+  <div class="amount">
+    <input id="amt" type="text" inputmode="decimal" autocomplete="off" placeholder="0" aria-label="Amount">
+    <button id="clr" type="button" aria-label="Clear">×</button>
+  </div>
+  <div class="from" id="from" role="group" aria-label="Convert from"></div>
+</header>
+<main>
+  <div class="res" id="res"></div>
+  <h2>Quick amounts</h2>
+  <div class="quick" id="quick"></div>
+  <h2 id="tblh">Cheat sheet</h2>
+  <table id="tbl"></table>
+  <div class="note">
+    <p>Curaçao now uses the Caribbean guilder (XCG), which replaced the Netherlands Antillean guilder (ANG) in 2025. Both it and the Aruban florin (AWG) are fixed at 1.79 per US dollar, so USD amounts never change. Only the Canadian dollar rate moves.</p>
+    <p>Shops and banks often give 1.75–1.78 for a US dollar, so paying in USD usually costs a little more than shown.</p>
+    <p>Rates refresh by themselves when you open the app on Wi‑Fi (at most every 6 hours). On mobile data, the app uses the last saved rates and only fetches if you tap Update.</p>
+  </div>
+</main>
+<div id="msg" role="status"></div>
+<dialog id="dlg">
+  <p>You seem to be on mobile data. Update rates anyway? It uses about 2&nbsp;KB.</p>
+  <div class="btns"><button type="button" value="no" id="dNo">Cancel</button><button type="button" class="go" id="dYes">Update</button></div>
+</dialog>
+<script>
+{
+const PEG = 1.79; // XCG and AWG per 1 USD, fixed by the central banks
+const FALLBACK = {cad: 1.38, t: Date.parse('2026-12-12T00:00:00Z'), src: 'built-in'};
+const STALE_MS = 6 * 3600e3;
+const CUR = {
+  XCG: {name: 'Curaçao guilder', sub: 'XCG · Caribbean guilder', sym: 'Cg', flag: 'cw'},
+  AWG: {name: 'Aruba florin', sub: 'AWG · Aruban florin', sym: 'Afl', flag: 'aw'},
+  USD: {name: 'US dollar', sub: 'USD', sym: 'US$', flag: 'us'},
+  CAD: {name: 'Canadian dollar', sub: 'CAD', sym: 'C$', flag: 'ca'},
+};
+const FLAGS = {
+  cw: '<svg viewBox="0 0 54 36"><rect width="54" height="36" fill="#002b7f"/><rect y="22.5" width="54" height="4.5" fill="#f9e814"/><g fill="#fff"><polygon points="9,4 10.2,7.6 14,7.6 10.9,9.8 12.1,13.4 9,11.2 5.9,13.4 7.1,9.8 4,7.6 7.8,7.6"/><polygon points="17,9 18.5,13.5 23.2,13.5 19.4,16.3 20.8,20.8 17,18 13.2,20.8 14.6,16.3 10.8,13.5 15.5,13.5"/></g></svg>',
+  aw: '<svg viewBox="0 0 54 36"><rect width="54" height="36" fill="#418fde"/><rect y="24" width="54" height="2" fill="#fcd116"/><rect y="28" width="54" height="2" fill="#fcd116"/><polygon points="9,3 10.3,8.7 16,10 10.3,11.3 9,17 7.7,11.3 2,10 7.7,8.7" fill="#ef3340" stroke="#fff" stroke-width="1"/></svg>',
+  us: '<svg viewBox="0 0 54 36"><rect width="54" height="36" fill="#fff"/><g fill="#b22234">' + [0,2,4,6,8,10,12].map(i => `<rect y="${i*36/13}" width="54" height="${36/13}"/>`).join('') + '</g><rect width="23" height="19.4" fill="#3c3b6e"/></svg>',
+  ca: '<svg viewBox="0 0 54 36"><rect width="54" height="36" fill="#fff"/><rect width="13.5" height="36" fill="#d80621"/><rect x="40.5" width="13.5" height="36" fill="#d80621"/><path d="M27 7l2 4 3-1-1 6 3-2 1 2 3 0-2 3 1 1-6 1 0 4h-2v-4l-6-1 1-1-2-3 3 0 1-2 3 2-1-6 3 1z" fill="#d80621"/></svg>',
+};
+const $ = id => document.getElementById(id);
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
+};
+let rates = store.get('rates') || FALLBACK;
+let from = store.get('from') || 'XCG';
+let busy = false;
+
+// value of 1 unit of each currency in USD
+const perUSD = c => c === 'USD' ? 1 : c === 'CAD' ? rates.cad : PEG;
+const convert = (n, a, b) => n / perUSD(a) * perUSD(b);
+
+const fmt = (n, d = 2) => n.toLocaleString(undefined, {minimumFractionDigits: d, maximumFractionDigits: d});
+const parse = s => { const n = parseFloat(String(s).replace(/[^0-9.]/g, '')); return isFinite(n) ? n : 0; };
+
+function ago(t) {
+  const m = Math.round((Date.now() - t) / 60000);
+  if (m < 1) return 'just now';
+  if (m < 60) return m + ' min ago';
+  const h = Math.round(m / 60);
+  if (h < 36) return h + ' h ago';
+  return Math.round(h / 24) + ' days ago';
+}
+function renderStatus(extra) {
+  const when = rates.src === 'built-in' ? 'built-in rate' : 'updated ' + ago(rates.got || rates.t);
+  $('status').innerHTML = `1 USD = <b>${fmt(rates.cad, 4)} CAD</b> · ${when}` + (extra ? ' · ' + extra : '');
+}
+
+function renderFrom() {
+  $('from').innerHTML = Object.keys(CUR).map(c =>
+    `<button type="button" data-c="${c}" aria-pressed="${c === from}">${c}<small>${CUR[c].sym}</small></button>`).join('');
+}
+function renderResults() {
+  const n = parse($('amt').value);
+  const others = Object.keys(CUR).filter(c => c !== from);
+  $('res').innerHTML = others.map(c => `
+    <button type="button" class="row" data-copy="${c}">
+      <span class="flag">${FLAGS[CUR[c].flag]}</span>
+      <span class="who"><b>${CUR[c].name}</b><span>1 ${from} = ${fmt(convert(1, from, c), 4)} ${c}</span></span>
+      <span class="val">${fmt(convert(n, from, c))}<small>${c}</small></span>
+    </button>`).join('');
+  const steps = from === 'USD' || from === 'CAD' ? [1, 5, 10, 20, 50, 100] : [5, 10, 20, 50, 100, 200, 500];
+  $('quick').innerHTML = (from === 'USD' || from === 'CAD' ? [10, 20, 50, 100] : [10, 25, 50, 100])
+    .map(v => `<button type="button" data-q="${v}">${v}</button>`).join('');
+  $('tblh').textContent = `Cheat sheet · from ${from}`;
+  $('tbl').innerHTML = `<tr><th>${from}</th>${others.map(c => `<th>${c}</th>`).join('')}</tr>` +
+    steps.map(v => `<tr><td>${v}</td>${others.map(c => `<td>${fmt(convert(v, from, c))}</td>`).join('')}</tr>`).join('');
+}
+
+function toast(t) {
+  const m = $('msg'); m.textContent = t; m.classList.add('on');
+  clearTimeout(toast.h); toast.h = setTimeout(() => m.classList.remove('on'), 2200);
+}
+
+const conn = () => navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+function netType() {
+  const c = conn();
+  if (!c || !c.type) return 'unknown';
+  return c.type; // wifi, cellular, ethernet, none, unknown...
+}
+const onWifi = () => ['wifi', 'ethernet'].includes(netType());
+
+async function getJSON(url) {
+  const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 10000);
+  try {
+    const r = await fetch(url, {cache: 'no-store', signal: ctl.signal});
+    if (!r.ok) throw new Error(r.status);
+    return await r.json();
+  } finally { clearTimeout(to); }
+}
+const SOURCES = [
+  async () => {
+    const j = await getJSON('https://open.er-api.com/v6/latest/USD');
+    if (j.result !== 'success' || !j.rates?.CAD) throw new Error('bad');
+    return {cad: j.rates.CAD, t: j.time_last_update_unix * 1000, src: 'ExchangeRate-API'};
+  },
+  async () => {
+    const j = await getJSON('https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/usd.min.json');
+    if (!j.usd?.cad) throw new Error('bad');
+    return {cad: j.usd.cad, t: Date.parse(j.date + 'T00:00:00Z'), src: 'fawazahmed0'};
+  },
+  async () => {
+    const j = await getJSON('https://latest.currency-api.pages.dev/v1/currencies/usd.min.json');
+    if (!j.usd?.cad) throw new Error('bad');
+    return {cad: j.usd.cad, t: Date.parse(j.date + 'T00:00:00Z'), src: 'fawazahmed0'};
+  },
+];
+
+async function update(manual) {
+  if (busy) return;
+  if (!navigator.onLine) { if (manual) toast('No connection — using saved rates'); return; }
+  busy = true; $('upd').disabled = true; $('upd').textContent = '…';
+  try {
+    let got = null;
+    for (const s of SOURCES) { try { got = await s(); break; } catch {} }
+    if (!got) throw new Error('all failed');
+    got.got = Date.now();
+    rates = got; store.set('rates', rates);
+    renderStatus(); renderResults();
+    if (manual) toast('Rates updated');
+  } catch {
+    if (manual) toast('Could not reach rate server — using saved rates');
+  } finally {
+    busy = false; $('upd').disabled = false; $('upd').textContent = 'Update';
+  }
+}
+
+function autoUpdate() {
+  const fresh = rates.got && Date.now() - rates.got < STALE_MS;
+  if (!fresh && onWifi()) update(false);
+}
+
+$('upd').addEventListener('click', () => {
+  if (netType() === 'cellular') { $('dlg').showModal(); return; }
+  update(true);
+});
+$('dNo').addEventListener('click', () => $('dlg').close());
+$('dYes').addEventListener('click', () => { $('dlg').close(); update(true); });
+$('from').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  from = b.dataset.c; store.set('from', from);
+  renderFrom(); renderResults();
+});
+$('amt').addEventListener('input', () => { store.set('amt', $('amt').value); renderResults(); });
+$('clr').addEventListener('click', () => { $('amt').value = ''; store.set('amt', ''); renderResults(); $('amt').focus(); });
+$('quick').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  $('amt').value = b.dataset.q; store.set('amt', b.dataset.q); renderResults();
+});
+$('res').addEventListener('click', async e => {
+  const b = e.target.closest('[data-copy]'); if (!b) return;
+  // tap a result to convert from that currency instead
+  const c = b.dataset.copy, n = parse($('amt').value);
+  $('amt').value = n ? convert(n, from, c).toFixed(2) : '';
+  from = c; store.set('from', from); store.set('amt', $('amt').value);
+  renderFrom(); renderResults();
+  toast('Now converting from ' + c);
+});
+
+const c = conn();
+if (c && c.addEventListener) c.addEventListener('change', autoUpdate);
+window.addEventListener('online', autoUpdate);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { renderStatus(); autoUpdate(); } });
+setInterval(renderStatus, 60000);
+
+$('amt').value = store.get('amt') ?? '100';
+renderFrom(); renderStatus(); renderResults(); autoUpdate();
+
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+}
+</script>
+</body>
+</html>

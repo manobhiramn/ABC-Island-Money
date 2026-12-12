@@ -1,0 +1,14 @@
+{
+  "name": "Island Money",
+  "short_name": "Island Money",
+  "description": "Curaçao and Aruba money to USD and CAD, offline.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fff8e7",
+  "theme_color": "#0a3d62",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}
