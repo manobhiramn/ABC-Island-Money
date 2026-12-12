@@ -86,7 +86,7 @@ dialog button.go{background:var(--sea);color:#fff}
   <div class="note">
     <p>Curaçao now uses the Caribbean guilder (XCG), which replaced the Netherlands Antillean guilder (ANG) in 2025. Both it and the Aruban florin (AWG) are fixed at 1.79 per US dollar, so USD amounts never change. Only the Canadian dollar rate moves.</p>
     <p>Shops and banks often give 1.75–1.78 for a US dollar, so paying in USD usually costs a little more than shown.</p>
-    <p>Rates refresh by themselves when you open the app on Wi‑Fi (at most every 6 hours). On mobile data, the app uses the last saved rates and only fetches if you tap Update.</p>
+    <p>Rates refresh by themselves when you open the app on Wi‑Fi (at most every 6 hours). On mobile data, the app uses the last saved rates and only fetches if you tap Update. On iPhone, which can't tell Wi‑Fi from mobile data, it refreshes by itself only when the saved rate is over 3 days old (about 2&nbsp;KB).</p>
   </div>
 </main>
 <div id="msg" role="status"></div>
@@ -219,9 +219,13 @@ async function update(manual) {
   }
 }
 
+// Phones that can't report Wi-Fi (iPhone): refresh by themselves only when the
+// saved rate is this old, or was never fetched, to keep mobile data use tiny.
+const BLIND_STALE_MS = 3 * 24 * 3600e3;
 function autoUpdate() {
-  const fresh = rates.got && Date.now() - rates.got < STALE_MS;
-  if (!fresh && onWifi()) update(false);
+  const age = rates.got ? Date.now() - rates.got : Infinity;
+  if (onWifi()) { if (age > STALE_MS) update(false); return; }
+  if (netType() === 'unknown' && age > BLIND_STALE_MS) update(false);
 }
 
 $('upd').addEventListener('click', () => {

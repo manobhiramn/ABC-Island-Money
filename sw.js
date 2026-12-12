@@ -1,6 +1,6 @@
 // Caches the app so it opens with no connection. Rate requests are never cached here;
 // the page saves the last good rates itself.
-const CACHE = 'island-money-v1';
+const CACHE = 'island-money-v2';
 const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
